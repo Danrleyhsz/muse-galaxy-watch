@@ -3,3 +3,6 @@
 *.png binary
 *.so binary
 *.jar binary
+
+# The Muse Gadget SDK is copied in unchanged: count it as third-party code
+app/src/main/python/musegadget/** linguist-vendored
