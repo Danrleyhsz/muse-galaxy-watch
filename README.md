@@ -291,6 +291,23 @@ Não programa? O [guia com IA](docs/GUIA-COM-IA.md) traz o passo a passo e os te
 para pedir ajuda ao **Claude** (Claude Code) ou a outra IA em cada etapa: instalar as
 ferramentas, conectar o relógio, instalar o app, parear e resolver problemas.
 
+## Projetos parecidos
+
+Outras pessoas também levaram a Muse para o pulso, cada uma de um jeito. Vale conhecer:
+
+| Projeto | Plataforma | Como funciona |
+|---|---|---|
+| [arvindavidson/lux-watch](https://github.com/arvindavidson/lux-watch) | Galaxy Watch | O mais completo da lista. Reescreve o protocolo do SDK em Kotlin e tem mostrador próprio, mensagens e imagens da Muse e chamada ao vivo (em beta). |
+| [willbilec/muse-for-wear-os](https://github.com/willbilec/muse-for-wear-os) | Wear OS | Mensagens de voz gravadas no relógio, com a resposta lida pela voz do Android. Em desenvolvimento. |
+| [Moldman570/muse-watch](https://github.com/Moldman570/muse-watch) | Wear OS | Segurar para falar e soltar para enviar. Protótipo baseado no Muse r1, de Cameron Pak. |
+| [hypery11/muse-gadget-everywhere](https://github.com/hypery11/muse-gadget-everywhere) | Celular, tablet e TV Android | Também roda o SDK em Python com o Chaquopy, mas para telas maiores. |
+| [taichman/muse-watch](https://github.com/taichman/muse-watch) | Apple Watch | Segurar para falar, com um Mac fazendo a ponte com a Muse. |
+
+**O que este projeto traz de diferente:** o "Hey Muse" com o detector oficial do SDK, a resposta
+sempre falada com a voz oficial da Muse, os comandos que usam os sensores do relógio (batimento,
+passos, localização, achar o relógio e timer) e o cliente oficial em Python rodando **sem
+alterações**, o que facilita acompanhar as atualizações do SDK.
+
 ## Créditos e licença
 
 - [Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk) da Meta (Apache 2.0):
@@ -317,6 +334,9 @@ runs unchanged inside the app through Chaquopy.
   timers, messages and full-screen pictures (`display.show_image`, read from Muse's VM over the
   encrypted link).
 - Home-button assistant, watch-face complication and tile.
+
+Similar projects (lux-watch, muse-for-wear-os and others) are listed under
+[Projetos parecidos](#projetos-parecidos).
 
 Install: enable ADB over Wi-Fi on the watch, `adb install -r -g muse-watch.apk`, send your SDK
 token with `adb shell am start -n com.musewatch/.MainActivity --es sdk_token mgst_…`, then pair from

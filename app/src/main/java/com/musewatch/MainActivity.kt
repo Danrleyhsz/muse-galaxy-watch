@@ -165,6 +165,7 @@ class MainActivity : Activity() {
         scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = true // drawn curved along the round screen
             isFocusableInTouchMode = true // the rotary crown scrolls the focused view
+            defaultFocusHighlightEnabled = false // after the crown or keyboard it greyed the whole page
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(list)
             setOnScrollChangeListener { _, _, _, _, _ -> updateDown() }
