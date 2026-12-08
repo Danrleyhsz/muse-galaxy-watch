@@ -1,0 +1,38 @@
+Muse Watch
+Copyright 2026 The Muse Watch contributors
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It is an independent, unofficial project. It is not made, endorsed or supported by
+Meta Platforms, Inc. "Muse" and "Meta" are trademarks of their respective owners and are
+used here only to describe compatibility.
+
+--------------------------------------------------------------------------------
+Third-party code included in this repository
+--------------------------------------------------------------------------------
+
+1. Muse Gadget SDK — app/src/main/python/musegadget/
+   Copyright (c) Meta Platforms, Inc. and affiliates.
+   Licensed under the Apache License, Version 2.0.
+   https://github.com/facebookincubator/muse-gadget-sdk
+   Copied unchanged from the SDK's Linux client (commit 5fb32cd).
+
+2. Hey Muse wake-word library — app/src/main/jniLibs/*/libmuse_wakeword.so
+   Built unchanged from the Muse Gadget SDK's linux/wakeword/build.sh with the Android
+   NDK r27c. Apache License, Version 2.0 (Meta Platforms, Inc. and affiliates).
+   The library contains the SDK's "Hey Muse" model and code from:
+   - ExecuTorch (Meta Platforms, Inc.), BSD 3-Clause License
+     https://github.com/pytorch/executorch
+   - TensorFlow Lite Micro microfrontend (The TensorFlow Authors), Apache License 2.0
+     https://github.com/tensorflow/tflite-micro
+   - ESP-NN (Espressif Systems), Apache License 2.0
+     https://github.com/espressif/esp-nn
+
+Libraries downloaded at build time (not included in this repository):
+   - Chaquopy (Python for Android), MIT License — https://chaquo.com/chaquopy/
+   - AndroidX / Wear OS libraries, Apache License 2.0
+   - cryptography, websockets, certifi (Python packages used by the SDK), under their
+     own open-source licenses.
+
+The avatar videos are not part of this repository: each watch downloads its own user's
+avatar from Muse at run time.

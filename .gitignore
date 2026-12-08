@@ -1,0 +1,20 @@
+# Build output and IDE files
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+local.properties
+captures/
+*.apk
+*.aab
+
+# Python caches (Chaquopy builds its own)
+__pycache__/
+*.pyc
+
+# Never commit secrets: the SDK token and pairing state live only on the watch
+sdk_token
+*.token
+*.keystore
+*.jks
