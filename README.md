@@ -63,14 +63,14 @@ de link público.
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/main.png" width="200"><br><sub><b>Tela principal</b><br>avatar de corpo inteiro; os botões somem sozinhos</sub></td>
-<td align="center"><img src="docs/images/ouvindo.png" width="200"><br><sub><b>Ouvindo</b><br>✕ cancela, ↑ envia na hora</sub></td>
-<td align="center"><img src="docs/images/pensando.png" width="200"><br><sub><b>Pensando</b><br>o avatar trabalha enquanto ela responde</sub></td>
+<td align="center" width="33%"><img src="docs/images/main.png" width="200"><br><sub><b>Tela principal</b><br>avatar de corpo inteiro; os botões somem sozinhos</sub></td>
+<td align="center" width="33%"><img src="docs/images/ouvindo.png" width="200"><br><sub><b>Ouvindo</b><br>✕ cancela, ↑ envia na hora</sub></td>
+<td align="center" width="33%"><img src="docs/images/pensando.png" width="200"><br><sub><b>Pensando</b><br>o avatar trabalha enquanto ela responde</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/aviso-de-acao.png" width="200"><br><sub><b>Aviso de ação</b><br>o que ela está fazendo no relógio</sub></td>
-<td align="center"><img src="docs/images/resposta.png" width="200"><br><sub><b>Resposta</b><br>balões e rolagem pela coroa</sub></td>
-<td align="center"><img src="docs/images/teclado.png" width="200"><br><sub><b>Teclado</b><br>perguntas digitadas</sub></td>
+<td align="center" width="33%"><img src="docs/images/aviso-de-acao.png" width="200"><br><sub><b>Aviso de ação</b><br>o que ela está fazendo no relógio</sub></td>
+<td align="center" width="33%"><img src="docs/images/resposta.png" width="200"><br><sub><b>Resposta</b><br>balões e rolagem pela coroa</sub></td>
+<td align="center" width="33%"><img src="docs/images/teclado.png" width="200"><br><sub><b>Teclado</b><br>perguntas digitadas</sub></td>
 </tr>
 <tr>
 <td align="center" colspan="3"><img src="docs/images/imagem.png" width="200"><br><sub><b>Imagem da Muse</b><br>tela cheia; um toque fecha</sub></td>
