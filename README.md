@@ -73,7 +73,7 @@ de link público.
 <td align="center" width="33%"><img src="docs/images/teclado.png" width="200"><br><sub><b>Teclado</b><br>perguntas digitadas</sub></td>
 </tr>
 <tr>
-<td align="center" colspan="3"><img src="docs/images/imagem.png" width="200"><br><sub><b>Imagem da Muse</b><br>tela cheia; um toque fecha</sub></td>
+<td align="center" colspan="3"><img src="docs/images/imagem.png" width="30%"><br><sub><b>Imagem da Muse</b><br>tela cheia; um toque fecha</sub></td>
 </tr>
 </table>
 
