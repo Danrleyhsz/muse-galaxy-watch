@@ -12,8 +12,8 @@ android {
         applicationId = "com.musewatch"
         minSdk = 33 // Wear OS 4+: Galaxy Watch4 and newer once updated
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 

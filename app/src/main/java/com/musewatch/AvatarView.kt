@@ -44,6 +44,9 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
     var circle = false
         set(value) { field = value; renderer?.circle = value }
 
+    /** Cuts the dark clips' black backdrop too, for a view drawn over something that isn't black. */
+    var cutBlack = false
+
     init {
         surfaceTextureListener = this
         isOpaque = false
@@ -72,7 +75,7 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
         val target = gl.input ?: return
         val file = path ?: return
         player?.release()
-        gl.show(crop, whiteBackdrop)
+        gl.show(crop, if (whiteBackdrop) 1f else if (cutBlack) 2f else 0f)
         player = MediaPlayer().apply {
             try {
                 setDataSource(file)
@@ -122,7 +125,7 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
         @Volatile private var width = w
         @Volatile private var height = h
         @Volatile private var crop: FloatArray? = null
-        @Volatile private var key = false
+        @Volatile private var key = 0f // 0 = as is, 1 = cut white, 2 = cut black
         @Volatile var circle = false
         @Volatile private var videoW = 0
         @Volatile private var videoH = 0
@@ -144,7 +147,7 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
 
         private fun main(block: () -> Unit) = Handler(Looper.getMainLooper()).post(block)
 
-        fun show(crop: FloatArray?, key: Boolean) {
+        fun show(crop: FloatArray?, key: Float) {
             this.crop = crop
             this.key = key
             videoW = 0
@@ -228,7 +231,7 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
             GLES20.glUseProgram(program)
             GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(program, "st"), 1, false, st, 0)
             GLES20.glUniform4f(GLES20.glGetUniformLocation(program, "crop"), left / w, top / h, side / w, side / h)
-            GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "key"), if (key) 1f else 0f)
+            GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "key"), key)
             val px = if (videoW > 0) 1f / videoW else 1f / 480
             val py = if (videoH > 0) 1f / videoH else 1f / 480
             GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "texel"), px, py)
@@ -280,9 +283,10 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
                 vec3 at(vec2 v) {
                     return texture2D(tex, (st * vec4(v.x, 1.0 - v.y, 0.0, 1.0)).xy).rgb;
                 }
-                float white(vec2 v) {
+                float back(vec2 v) {
                     vec3 c = at(v);
-                    return step(0.915, min(min(c.r, c.g), c.b)); // white, or the pale desk (≥ 0.925); the face stays ≤ 0.89
+                    return key > 1.5 ? step(max(max(c.r, c.g), c.b), 0.06) // the dark clips' black
+                                     : step(0.915, min(min(c.r, c.g), c.b)); // white, or the pale desk (≥ 0.925); the face stays ≤ 0.89
                 }
                 float cover(vec3 c) {
                     return clamp((0.985 - min(min(c.r, c.g), c.b)) / 0.225, 0.0, 1.0);
@@ -294,10 +298,12 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
                     // Only pixels with the backdrop close by are cut: a pale cheek or an eye's
                     // sparkle in the middle of the figure stays exactly as it is.
                     vec2 r = texel * 4.0;
-                    float near = max(max(max(white(v + vec2(r.x, 0.0)), white(v - vec2(r.x, 0.0))),
-                                         max(white(v + vec2(0.0, r.y)), white(v - vec2(0.0, r.y)))),
-                                     max(max(white(v + r * 0.7), white(v - r * 0.7)),
-                                         max(white(v + vec2(r.x, -r.y) * 0.7), white(v + vec2(-r.x, r.y) * 0.7))));
+                    float near = max(max(max(back(v + vec2(r.x, 0.0)), back(v - vec2(r.x, 0.0))),
+                                         max(back(v + vec2(0.0, r.y)), back(v - vec2(0.0, r.y)))),
+                                     max(max(back(v + r * 0.7), back(v - r * 0.7)),
+                                         max(back(v + vec2(r.x, -r.y) * 0.7), back(v + vec2(-r.x, r.y) * 0.7))));
+                    // Over black, an edge pixel is already fur × coverage: premultiplied as it is.
+                    if (key > 1.5) return near < 0.5 ? vec4(c, 1.0) : vec4(c, clamp(max(max(c.r, c.g), c.b) / 0.25, 0.0, 1.0));
                     if (near < 0.5 && cover(c) > 0.0) return vec4(c, 1.0);
                     float a = cover(c);
                     a *= a; // a slightly tighter edge: the rim-lit, greyish fur tips don't glow

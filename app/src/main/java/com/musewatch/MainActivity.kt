@@ -76,6 +76,26 @@ class MainActivity : Activity() {
         // Full-body framing measured on Meta's watch app (head at y≈27, feet at y≈451 of 480);
         // the identity's display_crop is for the phone call screen and cuts off the legs.
         private val BODY_CROP = floatArrayOf(0.5f, 0.518f, 1.277f)
+        /** First word of Muse's English steps → Portuguese, when no specific phrase above matched. */
+        private val VERBS = mapOf(
+            listOf("sharing", "telling", "explaining") to "💡 Compartilhando",
+            listOf("making", "creating", "building", "drawing", "designing") to "✨ Criando",
+            listOf("checking", "verifying", "reviewing", "inspecting") to "🔍 Verificando",
+            listOf("looking", "finding", "browsing", "researching") to "🔎 Pesquisando",
+            listOf("reading", "opening") to "📖 Lendo",
+            listOf("writing", "drafting", "editing", "composing") to "✍️ Escrevendo",
+            listOf("sending", "posting", "replying") to "📤 Enviando",
+            listOf("getting", "fetching", "loading", "downloading", "pulling") to "⏳ Buscando",
+            listOf("calculating", "computing", "counting", "measuring") to "🧮 Calculando",
+            listOf("planning", "organizing", "scheduling") to "🗓️ Organizando",
+            listOf("analyzing", "analysing", "comparing", "evaluating") to "🧐 Analisando",
+            listOf("translating") to "🌐 Traduzindo",
+            listOf("summarizing", "summarising") to "📝 Resumindo",
+            listOf("saving", "remembering", "storing", "updating") to "💾 Salvando",
+            listOf("setting", "configuring", "adjusting") to "⚙️ Ajustando",
+            listOf("playing") to "▶️ Tocando",
+            listOf("running", "executing", "processing") to "⚙️ Processando",
+        )
     }
 
     private val permissions = arrayOf(
@@ -171,6 +191,7 @@ class MainActivity : Activity() {
             setOnScrollChangeListener { _, _, _, _, _ -> updateDown() }
         }
         mini = AvatarView(this).apply {
+            cutBlack = true // chat bubbles scroll behind it
             setOnClickListener { showPage(false) }
         }
         // Text dims under the clock edge and behind the bottom bar, as in the original.
@@ -521,7 +542,10 @@ class MainActivity : Activity() {
             listOf("messag", "mensag") to "💬 Enviando mensagem",
             listOf("search", "pesquis", "web") to "🔎 Pesquisando",
             listOf("weather", "clima") to "🌤️ Vendo o clima",
-        ).firstOrNull { (keys, _) -> keys.any { it in s } }?.second ?: text
+        ).firstOrNull { (keys, _) -> keys.any { it in s } }?.second
+            ?: VERBS.entries.firstOrNull { (verbs, _) -> verbs.any { s.startsWith(it) } }?.value
+            // Any other English step ("Doing something") would be unreadable here.
+            ?: if (s.substringBefore(' ').endsWith("ing")) "⏳ Trabalhando" else text
     }
 
     private fun scrollToEnd() = scroll.post { scroll.smoothScrollTo(0, list.height); updateDown() }
@@ -548,7 +572,10 @@ class MainActivity : Activity() {
         for (i in 0 until rows.length()) {
             val row = rows.optJSONObject(i) ?: continue
             val kind = runCatching { Kind.valueOf(row.optString("k")) }.getOrNull() ?: continue
-            list.addView(Bubbles.make(this, kind, row.optString("t"), px).apply { tag = kind })
+            // Steps saved by older versions may still be in English.
+            val saved = row.optString("t")
+            val text = if (kind == Kind.ACTION) describe(saved) ?: continue else saved
+            list.addView(Bubbles.make(this, kind, text, px).apply { tag = kind })
         }
     }
 
