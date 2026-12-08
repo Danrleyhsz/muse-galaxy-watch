@@ -50,6 +50,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Pictures Muse sends (display.show_image). -->
+        <activity android:name=".ImageActivity" android:exported="false" android:launchMode="singleTask"
+            android:theme="@style/Muse" android:taskAffinity="com.musewatch.image" />
+
         <service
             android:name=".MuseService"
             android:exported="false"

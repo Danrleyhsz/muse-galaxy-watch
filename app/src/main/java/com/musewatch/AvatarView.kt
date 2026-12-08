@@ -40,6 +40,10 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
     private var renderer: Renderer? = null // exists while the view has a surface
     private val main = Handler(Looper.getMainLooper())
 
+    /** Shows the clip inside a circle with a smooth edge (the "working" badge). */
+    var circle = false
+        set(value) { field = value; renderer?.circle = value }
+
     init {
         surfaceTextureListener = this
         isOpaque = false
@@ -89,6 +93,7 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
 
     override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
         renderer = Renderer(st, w, h) { main.post { if (clip != null && player == null) start() } }
+            .also { it.circle = circle }
     }
 
     override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
@@ -118,6 +123,7 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
         @Volatile private var height = h
         @Volatile private var crop: FloatArray? = null
         @Volatile private var key = false
+        @Volatile var circle = false
         @Volatile private var videoW = 0
         @Volatile private var videoH = 0
 
@@ -226,6 +232,8 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
             val px = if (videoW > 0) 1f / videoW else 1f / 480
             val py = if (videoH > 0) 1f / videoH else 1f / 480
             GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "texel"), px, py)
+            GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "foot"), side / w / width, side / h / height)
+            GLES20.glUniform2f(GLES20.glGetUniformLocation(program, "circle"), if (circle) 1f else 0f, width.toFloat())
             val xy = GLES20.glGetAttribLocation(program, "xy")
             GLES20.glEnableVertexAttribArray(xy)
             GLES20.glVertexAttribPointer(xy, 2, GLES20.GL_FLOAT, false, 0, quad)
@@ -266,6 +274,8 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
                 uniform vec4 crop;
                 uniform vec2 texel;
                 uniform float key;
+                uniform vec2 foot;   // one screen pixel, in video coordinates
+                uniform vec2 circle; // (1 = mask to a circle, view width in px)
                 varying vec2 pos;
                 vec3 at(vec2 v) {
                     return texture2D(tex, (st * vec4(v.x, 1.0 - v.y, 0.0, 1.0)).xy).rgb;
@@ -277,17 +287,10 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
                 float cover(vec3 c) {
                     return clamp((0.985 - min(min(c.r, c.g), c.b)) / 0.225, 0.0, 1.0);
                 }
-                void main() {
-                    vec2 v = vec2(crop.x + pos.x * crop.z, crop.y + (1.0 - pos.y) * crop.w);
-                    if (v.x < 0.0 || v.x > 1.0 || v.y < 0.0 || v.y > 1.0) {
-                        gl_FragColor = vec4(0.0);
-                        return;
-                    }
+                vec4 keyed(vec2 v) {
+                    if (v.x < 0.0 || v.x > 1.0 || v.y < 0.0 || v.y > 1.0) return vec4(0.0);
                     vec3 c = at(v);
-                    if (key < 0.5) {
-                        gl_FragColor = vec4(c, 1.0);
-                        return;
-                    }
+                    if (key < 0.5) return vec4(c, 1.0);
                     // Only pixels with the backdrop close by are cut: a pale cheek or an eye's
                     // sparkle in the middle of the figure stays exactly as it is.
                     vec2 r = texel * 4.0;
@@ -295,13 +298,28 @@ class AvatarView(context: Context) : TextureView(context), TextureView.SurfaceTe
                                          max(white(v + vec2(0.0, r.y)), white(v - vec2(0.0, r.y)))),
                                      max(max(white(v + r * 0.7), white(v - r * 0.7)),
                                          max(white(v + vec2(r.x, -r.y) * 0.7), white(v + vec2(-r.x, r.y) * 0.7))));
-                    if (near < 0.5 && cover(c) > 0.0) {
-                        gl_FragColor = vec4(c, 1.0);
-                        return;
-                    }
+                    if (near < 0.5 && cover(c) > 0.0) return vec4(c, 1.0);
                     float a = cover(c);
                     a *= a; // a slightly tighter edge: the rim-lit, greyish fur tips don't glow
-                    gl_FragColor = vec4(max(c - (1.0 - a), 0.0), a); // = a × the fur's own colour
+                    return vec4(max(c - (1.0 - a), 0.0), a); // = a × the fur's own colour
+                }
+                void main() {
+                    vec2 v = vec2(crop.x + pos.x * crop.z, crop.y + (1.0 - pos.y) * crop.w);
+                    vec4 o;
+                    if (foot.x > texel.x * 1.5) {
+                        // Shrunk (the small badge): one sample per screen pixel aliases the cut-out
+                        // edge into jaggies, so average a 3×3 grid over the pixel's footprint.
+                        vec2 f = foot / 3.0;
+                        o = vec4(0.0);
+                        for (int i = -1; i <= 1; i++)
+                            for (int j = -1; j <= 1; j++)
+                                o += keyed(v + vec2(float(i), float(j)) * f);
+                        o /= 9.0;
+                    } else {
+                        o = keyed(v);
+                    }
+                    if (circle.x > 0.5) o *= clamp(circle.y * (0.5 - length(pos - 0.5)), 0.0, 1.0); // 1 px soft rim
+                    gl_FragColor = o;
                 }"""
         }
     }

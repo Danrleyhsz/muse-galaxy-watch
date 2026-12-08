@@ -264,6 +264,9 @@ class MuseService : Service() {
 
         /** A message on the wrist: notification with vibration. */
         fun showMessage(title: String, text: String) = showAlert(title.ifBlank { "Muse" }, text)
+
+        /** A picture from Muse, full screen for [ms] (0: until a tap). "WxH", or "" if [data] isn't an image. */
+        fun showImage(data: ByteArray, ms: Int): String = ImageActivity.open(this@MuseService, data, ms)
     }
 
     // -- Hey Muse ---------------------------------------------------------------

@@ -66,6 +66,7 @@ class FakeBridge:
     def cancelTimers(self): return 2
     def location(self, ms): return "-23.55,-46.63,12,3"
     def showMessage(self, title, text): self.message = (title, text)
+    def showImage(self, data, ms): self.image = (bytes(data), ms); return "" if data == b"nope" else "480x360"
 
 
 def recv(bridge):
@@ -173,6 +174,17 @@ def test_commands_and_register():
     assert not ex.run("watch.find", {"seconds": 999})["ok"]
     assert not ex.run("watch.message", {"text": "  "})["ok"]
     assert not ex.run("watch.message", {"text": 5})["ok"]
+    files = {"workspace/a b.jpg": b"\xff\xd8jpeg", "bad.txt": b"nope"}
+    watch_main.read_vm_file = lambda path, limit: files[path]
+    shown = ex.run("display.show_image", {"path": "workspace/a b.jpg"})
+    assert shown["ok"] and shown["payload"]["width"] == 480 and bridge.image == (b"\xff\xd8jpeg", 8000), shown
+    assert ex.run("display.show_image", {"path": "workspace/a b.jpg", "duration_ms": 5})["ok"]
+    assert bridge.image[1] == 1000
+    assert ex.run("display.show_image", {"path": "workspace/a b.jpg", "duration_ms": 0})["ok"] and bridge.image[1] == 0
+    assert not ex.run("display.show_image", {"path": "bad.txt"})["ok"]
+    assert not ex.run("display.show_image", {"path": " "})["ok"]
+    assert not ex.run("display.show_image", {"path": "x", "duration_ms": 99_999})["ok"]
+    assert watch_main.vm_file_path("/workspace/foto ação.jpg") == "/fs/raw/workspace/foto%20a%C3%A7%C3%A3o.jpg"
     bridge.location = lambda ms: ""
     assert not ex.run("watch.location", {})["ok"]
 
@@ -256,7 +268,7 @@ def test_avatar_download():
     def run(clip, rendering):
         calls = []
 
-        async def fake_get(session, path, start, end):
+        async def fake_get(session, path, start, end, service="gadget"):
             calls.append(start)
             if len(calls) <= rendering:
                 return 202, b""

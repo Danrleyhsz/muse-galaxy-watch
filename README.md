@@ -36,6 +36,7 @@ ela usar os sensores do relógio.**
 | 👋 | **"Hey Muse"** | Com a tela apagada ou em outro app, diga "Hey Muse" e ela acende já ouvindo. Usa o detector oficial do SDK, compilado para o relógio. |
 | ⌚ | **Botão do relógio** | Segure o botão Home para abrir a Muse ouvindo (como assistente padrão). |
 | 🧸 | **Avatar animado** | O avatar da **sua** Muse, de corpo inteiro, com as animações de acordar, conectando e trabalhando. Os vídeos vêm da sua conta e atualizam sozinhos. |
+| 🖼️ | **Imagens da Muse** | Peça "me mostra uma foto de um cachorro no relógio": ela cria ou acha a imagem e o relógio mostra em tela cheia. Um toque fecha. |
 | 📍 | **Avisos de ação** | Mostra o que a Muse está fazendo, como "❤️ Verificando batimento" ou "📍 Verificando localização". |
 | 🧩 | **Atalhos** | Complicação para o mostrador e um bloco (tile), os dois abrindo a Muse já ouvindo. |
 | 🔋 | **Economia** | O processador só fica acordado quando precisa (timer, alarme ou Hey Muse ligado). |
@@ -53,6 +54,10 @@ Ao conectar, o relógio oferece estes comandos para a Muse. Ela usa quando a con
 | `watch.find` | Toca e vibra o relógio | "Cadê meu relógio?" |
 | `watch.timer` / `watch.timer_cancel` | Timer com alarme e notificação | "Põe um timer de 5 minutos." |
 | `watch.message` | Mostra uma mensagem no pulso | "Me lembra no relógio de beber água." |
+| `display.show_image` | Mostra uma imagem em tela cheia (mesmo nome e formato do comando do firmware oficial) | "Me mostra uma foto de um gato no relógio." |
+
+A imagem vem do computador da Muse pela mesma conexão criptografada da conversa, sem precisar
+de link público.
 
 ### Telas
 
@@ -66,6 +71,11 @@ Ao conectar, o relógio oferece estes comandos para a Muse. Ela usa quando a con
 <td align="center"><img src="docs/images/aviso-de-acao.png" width="200"><br><sub><b>Aviso de ação</b><br>o que ela está fazendo no relógio</sub></td>
 <td align="center"><img src="docs/images/resposta.png" width="200"><br><sub><b>Resposta</b><br>balões e rolagem pela coroa</sub></td>
 <td align="center"><img src="docs/images/teclado.png" width="200"><br><sub><b>Teclado</b><br>perguntas digitadas</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/imagem.png" width="200"><br><sub><b>Imagem da Muse</b><br>tela cheia; um toque fecha</sub></td>
+<td></td>
+<td></td>
 </tr>
 </table>
 
@@ -236,7 +246,9 @@ flowchart LR
 - **`MainActivity.kt`**, **`ChatUi.kt`**: as telas, inspiradas no app oficial da Meta para relógio
   (cores, tamanhos e posições medidos), com ícones e código próprios.
 - **`AvatarView.kt`**: toca o vídeo do avatar com um shader OpenGL. Ele enquadra o corpo inteiro e
-  recorta o fundo branco das animações que só existem com fundo claro, sem deixar contorno.
+  recorta o fundo branco das animações que só existem com fundo claro, sem deixar contorno. No
+  avatar pequeno, cada pixel junta 9 amostras do vídeo, para a borda não ficar serrilhada.
+- **`ImageActivity.kt`**: mostra em tela cheia as imagens que a Muse manda (`display.show_image`).
 - **`libmuse_wakeword.so`**: o detector oficial do "Hey Muse", compilado sem mudanças a partir de
   `linux/wakeword/build.sh` do SDK com o Android NDK r27c (32 e 64 bits).
 
@@ -302,7 +314,8 @@ runs unchanged inside the app through Chaquopy.
 - Your Muse's **animated avatar**, full body, with a UI modelled on Meta's watch app, and an OpenGL
   shader that cleanly removes white backdrops.
 - Commands Muse can use on your wrist: heart rate, steps, battery, GPS location, find my watch,
-  timers and messages.
+  timers, messages and full-screen pictures (`display.show_image`, read from Muse's VM over the
+  encrypted link).
 - Home-button assistant, watch-face complication and tile.
 
 Install: enable ADB over Wi-Fi on the watch, `adb install -r -g muse-watch.apk`, send your SDK

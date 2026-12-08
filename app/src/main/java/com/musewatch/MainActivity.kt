@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -25,7 +24,6 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -172,9 +170,6 @@ class MainActivity : Activity() {
             setOnScrollChangeListener { _, _, _, _, _ -> updateDown() }
         }
         mini = AvatarView(this).apply {
-            outlineProvider = object : ViewOutlineProvider() { // the round "working" badge
-                override fun getOutline(v: View, o: Outline) = o.setOval(0, 0, v.width, v.height)
-            }
             setOnClickListener { showPage(false) }
         }
         // Text dims under the clock edge and behind the bottom bar, as in the original.
@@ -377,7 +372,7 @@ class MainActivity : Activity() {
         if (onChat) {
             body.stop()
             greeting = false
-            mini.clipToOutline = mode == Mode.THINKING
+            mini.circle = mode == Mode.THINKING // the round "working" badge
             play(mini, if (mode == Mode.THINKING) "working" else "call_idle")
         } else {
             mini.stop()
@@ -519,6 +514,9 @@ class MainActivity : Activity() {
             listOf("locat", "locali") to "📍 Verificando localização",
             listOf("timer") to "⏱️ Criando timer",
             listOf("alarm") to "⏰ Criando alarme",
+            listOf("creating image", "generat", "criando imagem") to "🎨 Criando imagem",
+            listOf("image", "imagem", "picture", "photo", "foto") to "🖼️ Mostrando imagem",
+            listOf("making something", "creating", "criando") to "✨ Criando algo",
             listOf("messag", "mensag") to "💬 Enviando mensagem",
             listOf("search", "pesquis", "web") to "🔎 Pesquisando",
             listOf("weather", "clima") to "🌤️ Vendo o clima",

@@ -23,6 +23,9 @@ LOCATION_WAIT_MS = 20_000
 FIND_DEFAULT_S, FIND_MAX_S = 15, 60
 TIMER_MAX_S = 24 * 3600
 MESSAGE_MAX_CHARS = 500
+IMAGE_MAX_BYTES = 4 * 1024 * 1024
+IMAGE_DEFAULT_MS, IMAGE_MAX_MS = 8_000, 60_000
+IMAGE_WAIT_S = 50
 MODEL_ID = "galaxy-watch"
 MODEL_NAME = "Galaxy Watch (Wear OS)"
 DISPLAY_NAME = "Galaxy Watch"
@@ -70,9 +73,26 @@ COMMANDS = {
         "timeout_ms": COMMAND_TIMEOUT_MS,
     },
     "watch.message": {
-        "description": "Show a message on the user's wrist, with a vibration.",
+        "description": "Show a text message on the user's wrist, with a vibration. "
+                       "Text only: to show a picture use display.show_image.",
         "required": {"text": {"type": "string", "description": "The message."}},
         "optional": {"title": {"type": "string", "description": "Short title. Default: Muse."}},
+    },
+    # Same name and params as the official firmware's display.show_image (esp32/main/noise_control.cpp).
+    "display.show_image": {
+        "description": "Show a picture full screen on the watch, then go back. Use it whenever the user "
+                       "wants to see a picture on the watch or wrist. This is how to show any "
+                       "picture here, including one you make for the user: make or find it first, save it "
+                       "on this VM as a JPEG or PNG of about 480x480 pixels (under 1 MB; smaller shows "
+                       "sooner), and pass its path. The screen is round (the corners are cut off): keep "
+                       "the subject in the middle. Replies once the picture is on screen.",
+        "required": {"path": {"type": "string",
+                              "description": "Path of the image on this VM, relative to the home folder, "
+                                             "e.g. workspace/picture.jpg."}},
+        "optional": {"duration_ms": {"type": "integer",
+                                     "description": f"How long to show it: 1000 to {IMAGE_MAX_MS}, default "
+                                                    f"{IMAGE_DEFAULT_MS}; 0 keeps it until a tap."}},
+        "timeout_ms": 60_000,
     },
 }
 
@@ -88,6 +108,7 @@ A Samsung Galaxy Watch worn on the user's wrist, running Wear OS.
 - `watch.timer` / `watch.timer_cancel`: timers that ring on the wrist. They do not survive a watch restart.
 - `watch.location`: GPS position of the watch (so, of the user). Takes up to 20 s; less precise indoors.
 - `watch.message`: shows a short message on the wrist with a vibration (reminders, notes).
+- `display.show_image`: shows a picture from this VM full screen (round 480x480 screen).
 
 ## Limits
 - Readings are from consumer sensors, not medical devices. Never use them to diagnose.
@@ -284,6 +305,20 @@ class WatchExecutor:
                     return error("text is empty")
                 self._bridge.showMessage(_str_param(params, "title", 60), text)
                 return ok({"shown": True})
+            if command == "display.show_image":
+                path = _str_param(params, "path", 1024)
+                if not path:
+                    raise ValueError("path is required")
+                ms = _int_param(params, "duration_ms", 0, IMAGE_MAX_MS, IMAGE_DEFAULT_MS)
+                ms = max(ms, 1000) if ms else 0
+                started = time.monotonic()
+                data = read_vm_file(path, IMAGE_MAX_BYTES)
+                size = str(self._bridge.showImage(data, ms))
+                if not size:
+                    return error("not an image the watch can decode: send a JPEG or PNG")
+                width, height = size.split("x")
+                return ok({"shown": True, "width": int(width), "height": int(height), "bytes": len(data),
+                           "download_ms": int((time.monotonic() - started) * 1000)})
         except ValueError as exc:
             return error(str(exc))
         except Exception as exc:
@@ -372,7 +407,7 @@ AVATAR_PIECE = 512 * 1024  # under the SDK's 1 MiB buffered-response cap
 AVATAR_RENDER_TRIES = 30   # 202 = Muse is still rendering the clip
 
 
-async def _get_raw(session, path: str, start: int, end: int) -> tuple[int, bytes]:
+async def _get_raw(session, path: str, start: int, end: int, service: str = "gadget") -> tuple[int, bytes]:
     # The SDK's request() decodes JSON, so video bytes need the raw response.
     from musegadget.link_client import _Request
     from musegadget.noise import Header
@@ -382,7 +417,7 @@ async def _get_raw(session, path: str, start: int, end: int) -> tuple[int, bytes
     def encrypt():
         nonlocal stream_id
         encrypted = session._transport.encrypt_http_request(
-            "GET", path, b"", service="gadget",
+            "GET", path, b"", service=service,
             headers=session._http_headers([Header("range", f"bytes={start}-{end}")]))
         stream_id = encrypted.stream_id
         session._requests[stream_id] = request
@@ -396,10 +431,12 @@ async def _get_raw(session, path: str, start: int, end: int) -> tuple[int, bytes
             session._requests.pop(stream_id, None)
 
 
-async def _download(session, path: str) -> bytes:
+async def _download(session, path: str, service: str = "gadget", max_bytes: int | None = None) -> bytes:
     data, waits = bytearray(), 0
     while True:
-        status, body = await _get_raw(session, path, len(data), len(data) + AVATAR_PIECE - 1)
+        if max_bytes is not None and len(data) > max_bytes:
+            raise RuntimeError(f"file is over {max_bytes // (1024 * 1024)} MB")
+        status, body = await _get_raw(session, path, len(data), len(data) + AVATAR_PIECE - 1, service)
         if status == 202:
             waits += 1
             if waits > AVATAR_RENDER_TRIES:
@@ -409,7 +446,7 @@ async def _download(session, path: str) -> bytes:
         if status == 416 and data:  # size was an exact multiple of the piece
             return bytes(data)
         if status not in (200, 206):
-            raise RuntimeError(f"avatar: HTTP {status}")
+            raise RuntimeError(f"{path}: HTTP {status}")
         data += body
         if status == 200 or len(body) < AVATAR_PIECE:
             return bytes(data)
@@ -481,6 +518,22 @@ async def _sync_avatar(session, cache_dir: str) -> dict:
     if changed:
         _write_atomic(manifest_path, json.dumps(manifest).encode("utf-8"))
     return {**manifest, "changed": changed}
+
+
+def vm_file_path(path: str) -> str:
+    """The VM's file API route for a path (as the firmware's image_fetch.c builds it)."""
+    from urllib.parse import quote
+    return "/fs/raw/" + quote(path.lstrip("/"), safe="/")
+
+
+def read_vm_file(path: str, max_bytes: int) -> bytes:
+    """A file from Muse's computer, over the encrypted link (no public URL needed). Blocks."""
+    _, loop, session = _live()
+    data = asyncio.run_coroutine_threadsafe(
+        _download(session, vm_file_path(path), "daemon", max_bytes), loop).result(IMAGE_WAIT_S)
+    if len(data) > max_bytes:
+        raise RuntimeError(f"file is over {max_bytes // (1024 * 1024)} MB")
+    return data
 
 
 def sync_avatar(cache_dir: str) -> bool:
