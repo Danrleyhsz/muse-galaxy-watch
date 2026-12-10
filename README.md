@@ -33,13 +33,12 @@ ela usar os sensores do relógio.**
 | 🗣️ | **Conversar por voz** | Toque no microfone, fale e ela entende sozinha quando você parou. A resposta aparece em balões e é falada **com a voz oficial da Muse**. |
 | 🔁 | **Conversa contínua** | Depois da resposta, o relógio volta a ouvir por alguns segundos (no máximo 2 vezes seguidas, para o barulho da sala não entrar em ciclo). |
 | ⌨️ | **Teclado** | Pergunte digitando; a resposta vem em texto. |
-| 👋 | **"Hey Muse"** | Com a tela apagada ou em outro app, diga "Hey Muse" e ela acende já ouvindo. Usa o detector oficial do SDK, compilado para o relógio. |
 | ⌚ | **Botão do relógio** | Segure o botão Home para abrir a Muse ouvindo (como assistente padrão). |
 | 🧸 | **Avatar animado** | O avatar da **sua** Muse, de corpo inteiro, com as animações de acordar, conectando e trabalhando. Os vídeos vêm da sua conta e atualizam sozinhos. |
 | 🖼️ | **Imagens da Muse** | Peça "me mostra uma foto de um cachorro no relógio": ela cria ou acha a imagem e o relógio mostra em tela cheia. Um toque fecha. |
 | 📍 | **Avisos de ação** | Mostra o que a Muse está fazendo, como "❤️ Verificando batimento" ou "📍 Verificando localização". |
 | 🧩 | **Atalhos** | Complicação para o mostrador e um bloco (tile), os dois abrindo a Muse já ouvindo. |
-| 🔋 | **Economia** | O processador só fica acordado quando precisa (timer, alarme ou Hey Muse ligado). |
+| 🔋 | **Economia** | O processador só fica acordado quando precisa (timer ou alarme). |
 
 ### O que a Muse pode fazer no seu relógio
 
@@ -150,9 +149,9 @@ apague-o no site e crie outro.
 
 Pronto: o avatar aparece, e você já pode tocar no microfone e falar.
 
-### 6. Opcional: "Hey Muse", botão do relógio e bateria
+### 6. Opcional: imagens, botão do relógio e bateria
 
-**Hey Muse.** Para a tela acender sozinha quando você disser "Hey Muse", o app precisa da
+**Imagens com a tela apagada.** Para as imagens da Muse acenderem a tela sozinhas, o app precisa da
 permissão de "sobrepor outros apps":
 
 ```powershell
@@ -224,7 +223,7 @@ avatar, sem rede e sem Bluetooth.
 flowchart LR
     subgraph Relogio["Galaxy Watch (este app)"]
         UI["MainActivity<br>telas, microfone, teclado"]
-        SVC["MuseService<br>Bluetooth, sensores, Hey Muse"]
+        SVC["MuseService<br>Bluetooth, sensores, timers"]
         PY["Python (Chaquopy)<br>Muse Gadget SDK oficial"]
         UI <--> PY
         SVC <--> PY
@@ -239,24 +238,21 @@ flowchart LR
 - **[Chaquopy](https://chaquo.com/chaquopy/)**: roda esse Python dentro do app Android.
 - **`watch_main.py`**: liga o SDK ao relógio. Troca o BlueZ e o shell do Linux pelo Bluetooth e
   pelos sensores do Wear OS, pede a voz da Muse e baixa o avatar.
-- **`MuseService.kt`**: servidor Bluetooth do pareamento, sensores, timers e o "Hey Muse" em
-  segundo plano.
+- **`MuseService.kt`**: servidor Bluetooth do pareamento, sensores e timers em segundo plano.
 - **`MainActivity.kt`**, **`ChatUi.kt`**: as telas, inspiradas no app oficial da Meta para relógio
   (cores, tamanhos e posições medidos), com ícones e código próprios.
 - **`AvatarView.kt`**: toca o vídeo do avatar com um shader OpenGL. Ele enquadra o corpo inteiro e
   recorta o fundo branco das animações que só existem com fundo claro, sem deixar contorno. No
   avatar pequeno, cada pixel junta 9 amostras do vídeo, para a borda não ficar serrilhada.
 - **`ImageActivity.kt`**: mostra em tela cheia as imagens que a Muse manda (`display.show_image`).
-- **`libmuse_wakeword.so`**: o detector oficial do "Hey Muse", compilado sem mudanças a partir de
-  `linux/wakeword/build.sh` do SDK com o Android NDK r27c (32 e 64 bits).
 
 ## Privacidade e segurança
 
 - O relógio conversa **direto com a Muse**: nenhum servidor intermediário, nenhum dado vai para
   terceiros.
 - O token do SDK e as chaves do pareamento ficam só no armazenamento privado do app, no relógio.
-- O "Hey Muse" roda **no próprio relógio**. Nada é enviado até ele ouvir a frase ou você tocar no
-  microfone.
+- O microfone só liga quando você abre a Muse (toque no microfone, botão Home, complicação ou
+  bloco). Nada é ouvido em segundo plano.
 - Gravações sem fala (só silêncio ou ruído baixo) não são enviadas.
 
 ## Problemas comuns
@@ -266,7 +262,6 @@ flowchart LR
 | O app da Muse não acha o relógio | Ligue a Localização do celular e ative "Dispositivos da comunidade". Toque na tela do relógio para parear de novo (ou toque longo). |
 | "Conectando…" não sai | Confira o Wi-Fi do relógio e se o token foi enviado (passo 4). Um token novo exige parear de novo. |
 | Ela não ouve uma fala baixa | O limite de silêncio (`SILENCE_LEVEL` em `MainActivity.kt`) foi estimado. Diminua o valor. |
-| O Hey Muse não abre a tela | Rode o comando `appops` do passo 6 e confira a permissão de microfone. |
 | A conexão cai com a tela apagada | Rode o comando `deviceidle whitelist` do passo 6. |
 | O batimento falha | O relógio precisa estar bem ajustado no pulso; fora do pulso o sensor não mede. |
 
@@ -276,9 +271,6 @@ flowchart LR
   `/api/voice/realtime` para dispositivos da comunidade (HTTP 403). Só a Meta pode liberar isso.
 - **Voz:** a resposta é pedida em modo voz e o áudio vem de `/api/voice/tts-stream`. Se esse
   endereço falhar, o relógio lê a resposta com a voz do próprio relógio.
-- **Hey Muse:** a Meta informa que o modelo foi treinado e medido com vozes sintéticas. No
-  Galaxy Watch7 funcionou com voz real em português. Ouvir o tempo todo usa cerca de 7% de um
-  núcleo do processador, então a bateria dura menos.
 - **Passos** contam a partir da primeira leitura do dia feita pelo app; no primeiro dia o número
   pode ficar abaixo do Samsung Health.
 - **Python 3.11:** o Chaquopy 3.12 não tem versão 32 bits, e o Galaxy Watch7 roda Android 32 bits.
@@ -301,7 +293,7 @@ Outras pessoas também levaram a Muse para o pulso, cada uma de um jeito. Vale c
 | [hypery11/muse-gadget-everywhere](https://github.com/hypery11/muse-gadget-everywhere) | Celular, tablet e TV Android | Também roda o SDK em Python com o Chaquopy, mas para telas maiores. |
 | [taichman/muse-watch](https://github.com/taichman/muse-watch) | Apple Watch | Segurar para falar, com um Mac fazendo a ponte com a Muse. |
 
-**O que este projeto traz de diferente:** o "Hey Muse" com o detector oficial do SDK, a resposta
+**O que este projeto traz de diferente:** a resposta
 sempre falada com a voz oficial da Muse, os comandos que usam os sensores do relógio (batimento,
 passos, localização, achar o relógio e timer) e o cliente oficial em Python rodando **sem
 alterações**, o que facilita acompanhar as atualizações do SDK.
@@ -309,7 +301,7 @@ alterações**, o que facilita acompanhar as atualizações do SDK.
 ## Créditos e licença
 
 - [Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk) da Meta (Apache 2.0):
-  o cliente Python e o detector do "Hey Muse".
+  o cliente Python.
 - [Chaquopy](https://chaquo.com/chaquopy/) (MIT): Python dentro do Android.
 - Detalhes de terceiros em [NOTICE](NOTICE).
 
@@ -325,7 +317,6 @@ on a Galaxy Watch7) into a Muse gadget, built on Meta's open-source
 runs unchanged inside the app through Chaquopy.
 
 - Talk by voice and hear replies in **Muse's own voice**, with follow-up listening and a keyboard.
-- **"Hey Muse"** wake word, using the SDK's official detector compiled for the watch with the NDK.
 - Your Muse's **animated avatar**, full body, with a UI modelled on Meta's watch app, and an OpenGL
   shader that cleanly removes white backdrops.
 - Commands Muse can use on your wrist: heart rate, steps, battery, GPS location, find my watch,

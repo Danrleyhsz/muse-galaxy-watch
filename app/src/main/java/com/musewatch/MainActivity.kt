@@ -57,8 +57,6 @@ class MainActivity : Activity() {
     companion object {
         /** Boolean extra: open listening (the tile sets it; the home key sends ACTION_ASSIST). */
         const val EXTRA_LISTEN = "listen"
-        /** True while the screen owns the mic or Muse is still talking: Hey Muse stays off. */
-        @Volatile var micBusy = false
         private const val TAG = "MuseUI"
         private const val SAMPLE_RATE = 16_000
         // send_voice takes up to 2 MiB of WAV: 16-bit mono at 16 kHz is ~65 s.
@@ -145,7 +143,7 @@ class MainActivity : Activity() {
     private var greeting = false // the one-shot waking clip is on: let it finish
     private var syncing = false
     private var nextSync = 0L
-    private var listenOnOpen = false // opened by the home key or Hey Muse: start listening at once
+    private var listenOnOpen = false // opened by the home key, tile or complication: start listening at once
     private var onChat = false
     private var listening: TextView? = null // "Ouvindo…", then the user's own words
     private var lastAction = ""
@@ -153,7 +151,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true) // Hey Muse opens it with the screen off
+        setShowWhenLocked(true) // the home key opens it with the screen off
         setTurnScreenOn(true)
         saveTokenFrom(intent)
         listenOnOpen = isAssist(intent)
@@ -318,7 +316,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
-        micBusy = true
         if (MuseService.running) startService(Intent(this, MuseService::class.java).setAction(MuseService.ACTION_PROMOTE))
         nextSync = 0L // check for a new avatar every time the app comes up
         if (onChat) { scroll.requestFocus(); scrollToEnd() } else showButtons()
@@ -332,7 +329,6 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         resumed = false
-        micBusy = mode != Mode.IDLE
         ui.removeCallbacksAndMessages(null)
         recording = false // leaving the screen ends the recording; what was said is still sent
         // Muse keeps talking with the screen dimmed, as an assistant should.
@@ -369,7 +365,6 @@ class MainActivity : Activity() {
 
     private fun setMode(m: Mode) {
         mode = m
-        micBusy = resumed || m != Mode.IDLE
         if (m == Mode.IDLE || m == Mode.PAIRING) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {

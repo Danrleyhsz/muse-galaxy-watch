@@ -691,26 +691,3 @@ def stream_tts(message_ids: str, sink) -> int:
 def stop_service() -> None:
     if _service is not None and _loop is not None:
         _loop.call_soon_threadsafe(_service.stop)
-
-
-# -- Hey Muse ------------------------------------------------------------------
-
-_hotword = None
-
-
-def hotword_start(library_path: str) -> None:
-    """Load the SDK's native Hey Muse detector (libmuse_wakeword.so from jniLibs)."""
-    global _hotword
-    if _hotword is None:
-        os.environ["MUSE_WAKEWORD_LIBRARY"] = library_path
-        from musegadget.wakeword import WakeWordDetector
-        _hotword = WakeWordDetector()
-
-
-def hotword_reset() -> None:
-    _hotword.reset()
-
-
-def hotword_feed(pcm) -> bool:
-    """16 kHz mono s16le chunk; True when "Hey Muse" was heard."""
-    return _hotword.feed(bytes(pcm))

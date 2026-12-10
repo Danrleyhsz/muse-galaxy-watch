@@ -107,8 +107,8 @@ do README e me ajude a descobrir o motivo. Pode olhar os registros do app no rel
 ### Etapa 6: extras (opcional)
 
 ```text
-Ative no meu relógio, como explica a etapa 6 do README: (1) a permissão para o "Hey Muse"
-abrir a tela, (2) a Muse como assistente no botão Home e (3) a exceção de economia de
+Ative no meu relógio, como explica a etapa 6 do README: (1) a permissão para as imagens da Muse
+abrirem a tela, (2) a Muse como assistente no botão Home e (3) a exceção de economia de
 bateria para a conexão não cair. Antes de cada comando, me diga o que ele muda e como
 desfazer.
 ```

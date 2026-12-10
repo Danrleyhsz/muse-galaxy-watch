@@ -22,8 +22,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    // libmuse_wakeword.so is opened by path from Python (ctypes), so it must be a real file.
-    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
 chaquopy {

@@ -32,9 +32,6 @@ import android.net.NetworkCapabilities
 import android.location.Location
 import android.location.LocationManager
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
 import android.media.RingtoneManager
 import android.os.BatteryManager
 import android.os.CancellationSignal
@@ -67,7 +64,7 @@ class MuseService : Service() {
 
     companion object {
         const val ACTION_PAIR = "com.musewatch.PAIR"
-        /** Sent while the screen is up: only then may the service add the microphone type. */
+        /** Sent while the screen is up: only then may the service add the location type. */
         const val ACTION_PROMOTE = "com.musewatch.PROMOTE"
         private const val TAG = "MuseWatch"
         private const val PAIR_WINDOW_MS = 10 * 60 * 1000L
@@ -106,7 +103,6 @@ class MuseService : Service() {
         py = Python.getInstance().getModule("watch_main")
         py.callAttr("setup", File(filesDir, "musegadget").absolutePath)
         startStepCounter()
-        startHotword()
         thread(name = "muse-link") {
             try {
                 py.callAttr("run_service", bridge)
@@ -146,11 +142,10 @@ class MuseService : Service() {
         if (hasHeartRatePermission()) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
         var full = types
         if (granted("android.permission.ACCESS_FINE_LOCATION")) full = full or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        if (granted("android.permission.RECORD_AUDIO")) full = full or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         try {
-            // Location (watch.location) and microphone (Hey Muse) work with the screen off, but Android
-            // refuses them when the service restarts in the background: fall back, and MainActivity
-            // sends ACTION_PROMOTE to add them back once the screen is up.
+            // Location (watch.location) works with the screen off, but Android
+            // refuses it when the service restarts in the background: fall back, and MainActivity
+            // sends ACTION_PROMOTE to add it back once the screen is up.
             ServiceCompat.startForeground(this, 1, notification, full)
         } catch (e: Exception) {
             ServiceCompat.startForeground(this, 1, notification, types)
@@ -267,51 +262,6 @@ class MuseService : Service() {
 
         /** A picture from Muse, full screen for [ms] (0: until a tap). "WxH", or "" if [data] isn't an image. */
         fun showImage(data: ByteArray, ms: Int): String = ImageActivity.open(this@MuseService, data, ms)
-    }
-
-    // -- Hey Muse ---------------------------------------------------------------
-
-    /** Listens for "Hey Muse" while the screen isn't using the mic, then opens it listening. */
-    private fun startHotword() = thread(name = "hey-muse", isDaemon = true) {
-        try {
-            py.callAttr("hotword_start", File(applicationInfo.nativeLibraryDir, "libmuse_wakeword.so").absolutePath)
-        } catch (e: Exception) {
-            Log.w(TAG, "Hey Muse unavailable: ${e.message}")
-            return@thread
-        }
-        val chunk = ByteArray(16000) // 500 ms at 16 kHz: each Python call costs more than the detector itself
-        var rec: AudioRecord? = null
-        var quietUntil = 0L
-        while (running) {
-            if (MainActivity.micBusy || SystemClock.elapsedRealtime() < quietUntil || !granted("android.permission.RECORD_AUDIO")) {
-                rec?.release(); rec = null
-                SystemClock.sleep(300)
-                continue
-            }
-            if (rec == null) {
-                rec = try {
-                    AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT, 32000).apply { startRecording() }
-                } catch (e: Exception) { null }
-                if (rec?.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                    rec?.release(); rec = null
-                    quietUntil = SystemClock.elapsedRealtime() + 5_000 // mic taken or not allowed yet
-                    continue
-                }
-                py.callAttr("hotword_reset")
-            }
-            val n = rec.read(chunk, 0, chunk.size)
-            if (n <= 0) { rec.release(); rec = null; continue }
-            if (py.callAttr("hotword_feed", chunk.copyOf(n)).toBoolean()) {
-                Log.i(TAG, "Hey Muse")
-                rec.release(); rec = null
-                quietUntil = SystemClock.elapsedRealtime() + 3_000 // the screen takes the mic meanwhile
-                startActivity(Intent(this, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    .putExtra(MainActivity.EXTRA_LISTEN, true))
-            }
-        }
-        rec?.release()
     }
 
     // -- Alerts (find, timers, messages) ----------------------------------------
